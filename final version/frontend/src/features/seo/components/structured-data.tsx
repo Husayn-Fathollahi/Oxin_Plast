@@ -1,11 +1,11 @@
 /**
  * StructuredData — injects a JSON-LD <script> tag into the page <head>.
- * Supports Article, Product, Organization, BreadcrumbList schemas.
+ * Supports Article, Product, Organization, WebSite, BreadcrumbList schemas.
  *
  * Usage:
  *   <StructuredData type="Article" data={{ headline: "...", datePublished: "..." }} />
  */
-type SchemaType = 'Article' | 'Product' | 'Organization' | 'BreadcrumbList';
+type SchemaType = 'Article' | 'Product' | 'Organization' | 'WebSite' | 'BreadcrumbList';
 
 interface StructuredDataProps {
   type: SchemaType;

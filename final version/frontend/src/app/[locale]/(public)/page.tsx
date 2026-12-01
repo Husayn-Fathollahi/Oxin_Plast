@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { seoConfig } from '@/config/seo-config';
 import { buildAlternates } from '@/features/seo/utils/generate-metadata';
+import { StructuredData } from '@/features/seo/components/structured-data';
+import { absoluteUrl, siteConfig } from '@/config/site-config';
 import { Link } from '@/lib/i18n/navigation';
 import HeroSection from '../components/HeroSection';
 import { ContactSection } from '@/components/sections/ContactSection';
@@ -156,6 +158,27 @@ export default async function HomePage({ params }: HomePageProps) {
 
   return (
     <div className="overflow-clip">
+      {/* Site name + publisher for search engines (official origin, real header logo, no social profiles) */}
+      <StructuredData
+        type="WebSite"
+        data={{
+          '@id': absoluteUrl('/#website'),
+          name: siteConfig.name,
+          alternateName: siteConfig.alternateName,
+          url: absoluteUrl('/'),
+          publisher: { '@id': absoluteUrl('/#organization') },
+        }}
+      />
+      <StructuredData
+        type="Organization"
+        data={{
+          '@id': absoluteUrl('/#organization'),
+          name: siteConfig.name,
+          alternateName: siteConfig.alternateName,
+          url: absoluteUrl('/'),
+          logo: absoluteUrl(siteConfig.logoPath),
+        }}
+      />
       <HeroSection />
 
       {/* ============================================================

@@ -1,16 +1,15 @@
 import type { MetadataRoute } from 'next';
-import { siteConfig } from '@/config/site-config';
-
-const BASE_URL = siteConfig.siteUrl.replace(/\/$/, '');
+import { absoluteUrl } from '@/config/site-config';
+import { routing } from '@/lib/i18n/routing';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
       allow: '/',
-      // Block admin panels (both locale prefixes) and all API routes
-      disallow: ['/fa/admin/', '/en/admin/', '/api/'],
+      // Block admin panels (every locale prefix) and all API routes
+      disallow: [...routing.locales.map((l) => `/${l}/admin/`), '/api/'],
     },
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    sitemap: absoluteUrl('/sitemap.xml'),
   };
 }

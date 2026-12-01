@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: ProductsPageProps): Promise<M
   const title = t('meta.listingTitle');
   const description = t('meta.listingDescription');
   return {
-    title: locale === 'fa' ? { absolute: `${title} || ${getTitleBrand(locale)}` } : title,
+    title: { absolute: `${title} | ${getTitleBrand(locale)}` },
     description,
     alternates: buildAlternates(locale, 'products'),
     openGraph: {

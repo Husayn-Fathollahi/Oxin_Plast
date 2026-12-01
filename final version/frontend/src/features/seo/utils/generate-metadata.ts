@@ -1,28 +1,36 @@
 import type { Metadata } from 'next';
 import { seoConfig } from '@/config/seo-config';
-import { siteConfig } from '@/config/site-config';
-
-const BASE_URL = siteConfig.siteUrl.replace(/\/$/, '');
-const LOCALES = ['fa', 'en'] as const;
+import { absoluteUrl } from '@/config/site-config';
+import { routing } from '@/lib/i18n/routing';
 
 export function getTitleBrand(locale: string): string {
   if (locale === 'en') return 'Salman Plastic';
   if (locale === 'ar') return 'سلمان بلاستيك';
-  return 'سلمان پلاست';
+  return 'سلمان پلاستیک';
+}
+
+/** Absolute URL of one page in one locale; path is locale-stripped, without leading slash. */
+export function localizedUrl(locale: string, path = ''): string {
+  return absoluteUrl(`/${locale}${path ? `/${path}` : ''}`);
+}
+
+/** hreflang map for fa/en/ar plus x-default → the default-locale version of the same page. */
+export function buildLanguageAlternates(path = ''): Record<string, string> {
+  return {
+    ...Object.fromEntries(routing.locales.map((l) => [l, localizedUrl(l, path)])),
+    'x-default': localizedUrl(routing.defaultLocale, path),
+  };
 }
 
 /**
  * Builds canonical + hreflang alternates for a given locale and path.
- * @param locale  – current locale, e.g. 'fa' or 'en'
+ * @param locale  – current locale, e.g. 'fa', 'en' or 'ar'
  * @param path    – locale-stripped path WITHOUT leading slash, e.g. 'products/my-slug'
  */
 export function buildAlternates(locale: string, path = '') {
-  const segment = path ? `/${path}` : '';
   return {
-    canonical: `${BASE_URL}/${locale}${segment}`,
-    languages: Object.fromEntries(
-      LOCALES.map((l) => [l, `${BASE_URL}/${l}${segment}`]),
-    ) as Record<string, string>,
+    canonical: localizedUrl(locale, path),
+    languages: buildLanguageAlternates(path),
   };
 }
 
@@ -43,7 +51,7 @@ export function generatePageMetadata(options: GenerateMetadataOptions = {}): Met
     title,
     description = seoConfig.defaultDescription,
     canonicalUrl,
-    ogImageUrl = seoConfig.defaultOgImageUrl,
+    ogImageUrl,
     noIndex = false,
   } = options;
 

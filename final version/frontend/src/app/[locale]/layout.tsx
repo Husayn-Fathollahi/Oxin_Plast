@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
 import { getTitleBrand } from '@/features/seo/utils/generate-metadata';
+import { siteConfig } from '@/config/site-config';
 import { rtlLocales } from '@/lib/i18n/locales';
 import '../../styles/globals.css';
 
@@ -43,8 +44,8 @@ export async function generateMetadata({
       default: brand,
       template: `%s | ${brand}`,
     },
-    description: 'تولیدکننده قطعات پلاستیکی صنعتی — محصولات با کیفیت از ۱۳۶۹.',
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://plasticcompany.ir'),
+    description: siteConfig.description,
+    metadataBase: new URL(siteConfig.siteUrl),
     icons: {
       icon: '/images/logo/logo.webp',
     },

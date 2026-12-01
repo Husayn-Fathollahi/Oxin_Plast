@@ -8,7 +8,7 @@ import { siteConfig } from './site-config';
 export const seoConfig = {
   siteName: siteConfig.name,
   defaultDescription: siteConfig.description,
-  defaultOgImageUrl: `${siteConfig.siteUrl}/images/ui/og-default.jpg`,
+  // No default OG image: /images/ui/og-default.jpg does not exist, so none is published.
 
   defaultOpenGraph: {
     siteName: siteConfig.name,
@@ -16,9 +16,9 @@ export const seoConfig = {
     type: 'website' as const,
   },
 
+  // No twitter:site handle until an official account is confirmed.
   twitter: {
     card: 'summary_large_image' as const,
-    site: '@plasticcompany',
   },
 
   /**

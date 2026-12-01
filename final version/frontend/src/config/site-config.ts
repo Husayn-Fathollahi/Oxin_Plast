@@ -3,12 +3,30 @@
  * Single source of truth for site-wide static configuration.
  * Update this file when the company info changes.
  */
+
+/** Official public origin. NEXT_PUBLIC_SITE_URL (inlined at build time) overrides it. */
+export const DEFAULT_SITE_URL = 'https://salmanplastic.ir';
+
+/** Single base URL for metadataBase, canonical, hreflang, sitemap, robots, OG and JSON-LD (no trailing slash). */
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_URL).replace(/\/+$/, '');
+
+/** Builds an absolute public URL from a site-relative path such as '/fa/about'. */
+export function absoluteUrl(path = ''): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  if (!path) return SITE_URL;
+  return `${SITE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 export const siteConfig = {
   name: 'سلمان پلاستیک',
   legalName: 'Salman Plastic Industry',
   description:
     'تولیدکننده سطل‌های پدالی و سبدهای پیک‌نیک — محصولات پلیمری با مواد اولیه PP درجه یک.',
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://plasticcompany.ir',
+  /** English brand name, published as schema.org alternateName. */
+  alternateName: 'Salman Plastic',
+  siteUrl: SITE_URL,
+  /** Real header logo (public/images/logo/logo.webp). */
+  logoPath: '/images/logo/logo.webp',
 
   /**
    * Direct-download URL for the product catalog PDF.

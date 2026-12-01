@@ -1,80 +1,83 @@
-'use client';
-
-import { useMemo, useState } from 'react';
+import { Link } from '@/lib/i18n/navigation';
 import { ProductCard, type ProductCardProps } from './product-card';
+import { ProductsCategorySelect } from './products-category-select';
 
-/** A product card enriched with family/category info for tab filtering. */
-export interface ExplorerCard extends ProductCardProps {
-  categorySlug: string | null;
-  categoryFamily: string | null;
-}
+export type ExplorerCard = ProductCardProps;
 
-/** A tab shown above the grid. slug='all' is the "show everything" tab. */
+/** A category option. slug='all' is never passed; "all" is built in. */
 export interface ExplorerCategory {
   slug: string;
   label: string;
 }
 
 interface ProductsExplorerProps {
+  /** Cards already filtered by category on the server. */
   cards: ExplorerCard[];
-  /** All available categories (shown as tabs even when empty). */
   categories: ExplorerCategory[];
-  /** Localized label for the "all products" tab. */
-  allLabel: string;
-  /** Localized message shown when the active category has no products. */
-  emptyLabel: string;
+  activeCategory: string | null;
+  labels: {
+    all: string;
+    category: string;
+    empty: string;
+  };
 }
 
 /**
- * ProductsExplorer — client-side category tabs + product grid.
- * Clicking a tab filters the products instantly, without a page refresh.
- * Reuses ProductCard for full visual consistency.
+ * ProductsExplorer — URL-driven category filter (?category=).
+ * Desktop shows category tabs (plain links, work without JS); mobile uses a
+ * compact select. "All products" removes the parameter.
  */
 export function ProductsExplorer({
   cards,
   categories,
-  allLabel,
-  emptyLabel,
+  activeCategory,
+  labels,
 }: ProductsExplorerProps) {
-  const [active, setActive] = useState<string>('all');
-
-  const filtered = useMemo(
-    () => (active === 'all' ? cards : cards.filter((c) => c.categoryFamily === active)),
-    [active, cards],
-  );
-
-  const tabs: ExplorerCategory[] = [{ slug: 'all', label: allLabel }, ...categories];
+  const chips: Array<{ slug: string | null; label: string }> = [
+    { slug: null, label: labels.all },
+    ...categories,
+  ];
 
   return (
     <div>
-      {/* Category tabs */}
-      <div className="mb-10 flex flex-wrap gap-2">
-        {tabs.map((tab) => {
-          const isActive = active === tab.slug;
-          return (
-            <button
-              key={tab.slug}
-              type="button"
-              onClick={() => setActive(tab.slug)}
-              aria-pressed={isActive}
-              className={
-                isActive
-                  ? 'rounded-2xl bg-[#164E53] px-4 py-2 text-sm font-bold text-white transition-colors'
-                  : 'rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-teal-500/50 hover:text-[#164E53]'
-              }
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="mb-8 border-b border-slate-200 pb-6">
+        <ProductsCategorySelect
+          key={activeCategory ?? ''}
+          activeCategory={activeCategory}
+          categories={categories}
+          allLabel={labels.all}
+          label={labels.category}
+        />
+
+        <nav aria-label={labels.category} className="hidden flex-wrap gap-2 md:flex">
+          {chips.map((chip) => {
+            const isActive = activeCategory === chip.slug;
+            return (
+              <Link
+                key={chip.slug ?? 'all'}
+                href={chip.slug ? `/products?category=${chip.slug}` : '/products'}
+                scroll={false}
+                aria-current={isActive ? 'page' : undefined}
+                className={
+                  isActive
+                    ? 'rounded-2xl bg-[#164E53] px-4 py-2 text-sm font-bold text-white transition-colors'
+                    : 'rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-teal-500/50 hover:text-[#164E53]'
+                }
+              >
+                {chip.label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
-      {/* Filtered grid */}
-      {filtered.length === 0 ? (
-        <div className="py-16 text-center text-gray-400">{emptyLabel}</div>
+      {cards.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
+          <p className="text-base font-bold text-slate-700">{labels.empty}</p>
+        </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((product) => (
+          {cards.map((product) => (
             <ProductCard key={product.slug} {...product} />
           ))}
         </div>

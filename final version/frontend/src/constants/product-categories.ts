@@ -1,9 +1,7 @@
 /**
- * Product categories — single source of truth for the whole app (FA/EN).
- *
- * Products live in the database and are added via the admin panel, so we do NOT
- * store a category column. Instead each product is assigned to a category
- * automatically by matching keywords in its (Persian / English) name.
+ * Product families use the explicit Product.categoryFamily value saved by admin.
+ * The keyword categories below are retained only for legacy category pages
+ * and display labels; they do not determine family membership.
  *
  * Display labels are shown through the project's i18n system
  * (see `translations/{fa,en}/products.json` → `categories.*`). The `fa` / `en`
@@ -21,16 +19,50 @@ export type CategorySlug =
   | 'bulk-barrels'
   | 'home-accessories';
 
-// Add confirmed product slugs to their family; unmapped products are excluded.
-export const familyProductSlugs = {
-  'pedal-bins': [],
-  'picnic-baskets': [],
-} satisfies Record<string, string[]>;
+/**
+ * Single source of truth for product categories (Product.categoryFamily).
+ * Used by the admin create/edit forms, API validation and the public
+ * /products filter. Public labels come from `translations/{locale}/products.json`
+ * → `categories.<slug>`; the fa/en labels here are for the admin panel.
+ */
+export const PRODUCT_FAMILIES = [
+  'pedal-bins',
+  'bathroom-sets-brushes',
+  'swing-bins',
+  'two-tone-bins',
+  'tamper-evident-containers',
+  'picnic-baskets',
+  'laundry-baskets',
+  'kitchen-accessories',
+  'shopping-baskets',
+] as const;
 
-export type FamilySlug = keyof typeof familyProductSlugs;
+export type FamilySlug = (typeof PRODUCT_FAMILIES)[number];
+
+export const PRODUCT_FAMILY_ADMIN_LABELS: Record<FamilySlug, { fa: string; en: string }> = {
+  'pedal-bins': { fa: 'سطل‌های پدالی', en: 'Pedal Bins' },
+  'bathroom-sets-brushes': { fa: 'ست و برس سرویس بهداشتی', en: 'Bathroom Sets & Brushes' },
+  'swing-bins': { fa: 'سطل‌های بادبزنی', en: 'Swing Bins' },
+  'two-tone-bins': { fa: 'سطل‌های دورنگ', en: 'Two-Tone Bins' },
+  'tamper-evident-containers': { fa: 'ظروف پلمپ‌دار', en: 'Tamper-Evident Containers' },
+  'picnic-baskets': { fa: 'سبدهای پیک‌نیک', en: 'Picnic Baskets' },
+  'laundry-baskets': { fa: 'سبدهای لباس', en: 'Laundry Baskets' },
+  'kitchen-accessories': { fa: 'لوازم آشپزخانه', en: 'Kitchen Accessories' },
+  'shopping-baskets': { fa: 'سبدهای خرید', en: 'Shopping Baskets' },
+};
 
 export function isFamilySlug(slug: string): slug is FamilySlug {
-  return Object.prototype.hasOwnProperty.call(familyProductSlugs, slug);
+  return PRODUCT_FAMILIES.some((family) => family === slug);
+}
+
+/**
+ * Old /products/category/<slug> URLs that permanently redirect to
+ * /products?category=<slug>. Only families that had a public page before.
+ */
+export const LEGACY_REDIRECT_FAMILIES: readonly FamilySlug[] = ['pedal-bins', 'picnic-baskets'];
+
+export function isLegacyRedirectFamily(slug: string): slug is FamilySlug {
+  return LEGACY_REDIRECT_FAMILIES.some((family) => family === slug);
 }
 
 export interface CategoryDef {

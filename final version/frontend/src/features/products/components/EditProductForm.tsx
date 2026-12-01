@@ -463,6 +463,8 @@ import {
   specsToRows,
   rowsToSpecs,
 } from './SpecificationsEditor';
+import { ProductCategorySelect } from './ProductCategorySelect';
+import { isFamilySlug } from '@/constants/product-categories';
 
 function isValidUrl(val: string): boolean {
   try {
@@ -519,7 +521,12 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
   const [descriptionEn, setDescriptionEn] = useState(initial.descriptionEn);
   const [descriptionAr, setDescriptionAr] = useState(initial.descriptionAr);
   const [image, setImage] = useState(initial.image);
-  const [categoryFamily, setCategoryFamily] = useState(initial.categoryFamily);
+  // Legacy records saved without a category may be edited without choosing one
+  // (the API leaves their stored value untouched). Same rule as PATCH /api/products/[id].
+  const [allowEmptyCategory] = useState(() => !isFamilySlug(initial.categoryFamily));
+  const [categoryFamily, setCategoryFamily] = useState(() =>
+    isFamilySlug(initial.categoryFamily) ? initial.categoryFamily : '',
+  );
   const [published, setPublished] = useState(initial.published);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [existingImages] = useState<ProductImageData[]>(initial.images);
@@ -549,6 +556,11 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
+
+    if (categoryFamily === '' ? !allowEmptyCategory : !isFamilySlug(categoryFamily)) {
+      setErrors({ categoryFamily: 'لطفاً دستهٔ محصول را انتخاب کنید / Please choose a product category' });
+      return;
+    }
 
     const trimmedImage = image.trim();
     if (trimmedImage !== '' && !isValidUrl(trimmedImage)) {
@@ -679,23 +691,15 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
         {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug}</p>}
       </div>
 
-      {/* ── Product Family ── */}
-      <div>
-        <label htmlFor="categoryFamily" className="block text-sm font-medium text-gray-700 mb-1">
-          خانوادهٔ محصول / Product Family
-        </label>
-        <select
-          id="categoryFamily"
-          value={categoryFamily}
-          onChange={(e) => setCategoryFamily(e.target.value)}
-          disabled={submitting}
-          className={inputCls}
-        >
-          <option value="">— بدون خانواده / No Family —</option>
-          <option value="pedal-bins">سطل‌های پدالی / Pedal Bins</option>
-          <option value="picnic-baskets">سبدهای پیک‌نیک / Picnic Baskets</option>
-        </select>
-      </div>
+      {/* ── Product Category ── */}
+      <ProductCategorySelect
+        value={categoryFamily}
+        onChange={setCategoryFamily}
+        error={errors.categoryFamily}
+        disabled={submitting}
+        allowEmpty={allowEmptyCategory}
+        className={inputCls}
+      />
 
       <div>
         <label htmlFor="excerpt" className="block text-sm font-medium text-gray-700 mb-1">

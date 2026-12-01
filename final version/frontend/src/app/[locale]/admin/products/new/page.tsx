@@ -7,6 +7,8 @@ import {
   type SpecRow,
   rowsToSpecs,
 } from '@/features/products/components/SpecificationsEditor';
+import { ProductCategorySelect } from '@/features/products/components/ProductCategorySelect';
+import { isFamilySlug } from '@/constants/product-categories';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function nameToSlug(name: string): string {
@@ -82,6 +84,12 @@ export default function NewProductPage({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
+
+    // A new product must belong to one of the shared categories.
+    if (!isFamilySlug(categoryFamily)) {
+      setErrors({ categoryFamily: 'لطفاً دستهٔ محصول را انتخاب کنید / Please choose a product category' });
+      return;
+    }
 
     // Client-side validation: only validate imageUrl format if the user typed something
     const trimmedImage = image.trim();
@@ -254,23 +262,14 @@ export default function NewProductPage({
           {errors.slug && <p className="mt-1 text-xs text-red-600">{errors.slug}</p>}
         </div>
 
-        {/* Product Family */}
-        <div>
-          <label htmlFor="categoryFamily" className="block text-sm font-medium text-gray-700 mb-1">
-            خانوادهٔ محصول / Product Family
-          </label>
-          <select
-            id="categoryFamily"
-            value={categoryFamily}
-            onChange={(e) => setCategoryFamily(e.target.value)}
-            disabled={submitting}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
-          >
-            <option value="">— بدون خانواده / No Family —</option>
-            <option value="pedal-bins">سطل‌های پدالی / Pedal Bins</option>
-            <option value="picnic-baskets">سبدهای پیک‌نیک / Picnic Baskets</option>
-          </select>
-        </div>
+        {/* Product Category */}
+        <ProductCategorySelect
+          value={categoryFamily}
+          onChange={setCategoryFamily}
+          error={errors.categoryFamily}
+          disabled={submitting}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:opacity-50"
+        />
 
         {/* Excerpt */}
         <div>

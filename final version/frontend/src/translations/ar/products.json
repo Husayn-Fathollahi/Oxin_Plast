@@ -8,7 +8,8 @@
     "filterLabel": "تصفية حسب الفئة",
     "empty": "لا توجد منتجات في هذه الفئة",
     "familyEmpty": "لم تتم إضافة منتجات هذه الفئة بعد",
-    "viewAll": "عرض جميع المنتجات"
+    "viewAll": "عرض جميع المنتجات",
+    "categoryLabel": "الفئة"
   },
   "categories": {
     "all": "جميع المنتجات",
@@ -18,7 +19,14 @@
     "bulk-barrels": "براميل البولي إيثيلين",
     "home-accessories": "مستلزمات النظافة والملحقات",
     "pedal-bins": "سلال الدواسة",
-    "picnic-baskets": "سلال نزهة ٤ أقفال"
+    "bathroom-sets-brushes": "أطقم وفرش الحمّام",
+    "swing-bins": "سلال بغطاء متأرجح",
+    "two-tone-bins": "سلال بلونين",
+    "tamper-evident-containers": "عبوات بختم أمان",
+    "picnic-baskets": "سلال النزهة",
+    "laundry-baskets": "سلال الغسيل",
+    "kitchen-accessories": "مستلزمات المطبخ",
+    "shopping-baskets": "سلال التسوق"
   },
   "detail": {
     "specs": "المواصفات الفنية",

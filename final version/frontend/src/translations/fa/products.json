@@ -8,7 +8,8 @@
     "filterLabel": "فیلتر بر اساس دسته‌بندی",
     "empty": "محصولی در این دسته یافت نشد",
     "familyEmpty": "محصولات این دسته هنوز اضافه نشده‌اند",
-    "viewAll": "مشاهده همه محصولات"
+    "viewAll": "مشاهده همه محصولات",
+    "categoryLabel": "دسته‌بندی"
   },
   "categories": {
     "all": "همه محصولات",
@@ -18,7 +19,14 @@
     "bulk-barrels": "بشکه‌های پلی‌اتیلن",
     "home-accessories": "لوازم بهداشتی و جانبی",
     "pedal-bins": "سطل‌های پدالی",
-    "picnic-baskets": "سبد پیک‌نیک"
+    "bathroom-sets-brushes": "ست و برس سرویس بهداشتی",
+    "swing-bins": "سطل‌های بادبزنی",
+    "two-tone-bins": "سطل‌های دورنگ",
+    "tamper-evident-containers": "ظروف پلمپ‌دار",
+    "picnic-baskets": "سبدهای پیک‌نیک",
+    "laundry-baskets": "سبدهای لباس",
+    "kitchen-accessories": "لوازم آشپزخانه",
+    "shopping-baskets": "سبدهای خرید"
   },
   "detail": {
     "specs": "مشخصات فنی",

@@ -8,7 +8,8 @@
     "filterLabel": "Filter by category",
     "empty": "No products found in this category",
     "familyEmpty": "Products in this category have not been added yet",
-    "viewAll": "View all products"
+    "viewAll": "View all products",
+    "categoryLabel": "Category"
   },
   "categories": {
     "all": "All Products",
@@ -18,7 +19,14 @@
     "bulk-barrels": "Bulk Barrels",
     "home-accessories": "Home & Accessories",
     "pedal-bins": "Pedal Bins",
-    "picnic-baskets": "4-Lock Picnic Baskets"
+    "bathroom-sets-brushes": "Bathroom Sets & Brushes",
+    "swing-bins": "Swing Bins",
+    "two-tone-bins": "Two-Tone Bins",
+    "tamper-evident-containers": "Tamper-Evident Containers",
+    "picnic-baskets": "Picnic Baskets",
+    "laundry-baskets": "Laundry Baskets",
+    "kitchen-accessories": "Kitchen Accessories",
+    "shopping-baskets": "Shopping Baskets"
   },
   "detail": {
     "specs": "Technical Specifications",

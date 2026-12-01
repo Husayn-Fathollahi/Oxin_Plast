@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { revalidateProducts } from '@/lib/revalidate-products';
+import { PRODUCT_FAMILIES } from '@/constants/product-categories';
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 const ProductSchema = z.object({
@@ -20,7 +22,8 @@ const ProductSchema = z.object({
   descriptionEn: z.string().trim().optional().or(z.literal('')),
   descriptionAr: z.string().trim().optional().or(z.literal('')),
   image: z.string().trim().url('Image must be a valid URL').optional().or(z.literal('')),
-  categoryFamily: z.enum(['', 'pedal-bins', 'picnic-baskets']).optional(),
+  // Required for new products: one of the shared categories.
+  categoryFamily: z.enum(PRODUCT_FAMILIES, { message: 'Please choose a product category' }),
   published: z.boolean().optional().default(false),
   isFeatured: z.boolean().optional().default(false),
   specifications: z.record(z.string(), z.string()).nullable().optional(),
@@ -88,9 +91,10 @@ export async function POST(request: Request) {
         descriptionEn: descriptionEn || null,
         descriptionAr: descriptionAr || null,
         specifications: specifications ?? undefined,
-        categoryFamily: categoryFamily || null,
+        categoryFamily,
       },
     });
+    revalidateProducts();
     return NextResponse.json({ success: true, data: product }, { status: 201 });
   } catch (err: unknown) {
     if (

@@ -81,7 +81,7 @@ export default async function HomePage({ params }: HomePageProps) {
 
   const families = [
     {
-      href: '/products/category/pedal-bins',
+      href: '/products?category=pedal-bins',
       img: '/images/3d/3d-pedal-bin.jpg',
       fa: 'سطل‌های پدالی',
       en: 'Pedal Bins',
@@ -89,7 +89,7 @@ export default async function HomePage({ params }: HomePageProps) {
       spec: '20–60 L · Soft-Close',
     },
     {
-      href: '/products/category/picnic-baskets',
+      href: '/products?category=picnic-baskets',
       img: '/images/3d/3d-picnic-basket.jpg',
       fa: 'سبد پیک‌نیک',
       en: '4-Lock Picnic Baskets',

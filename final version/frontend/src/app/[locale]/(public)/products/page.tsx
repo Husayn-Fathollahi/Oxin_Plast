@@ -8,11 +8,12 @@ import {
   type ExplorerCard,
   type ExplorerCategory,
 } from '@/components/products/products-explorer';
-import { categorizeProduct } from '@/constants/product-categories';
+import { isFamilySlug, PRODUCT_FAMILIES } from '@/constants/product-categories';
 import { PageHero } from '@/components/ui/PageHero';
 
 interface ProductsPageProps {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ category?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: ProductsPageProps): Promise<Metadata> {
@@ -38,18 +39,22 @@ export async function generateMetadata({ params }: ProductsPageProps): Promise<M
   };
 }
 
-export default async function ProductsPage({ params }: ProductsPageProps) {
+export default async function ProductsPage({ params, searchParams }: ProductsPageProps) {
   const { locale } = await params;
+  const { category } = await searchParams;
+  // Invalid, empty or repeated values fall back to "all".
+  const activeCategory = typeof category === 'string' && isFamilySlug(category)
+    ? category
+    : null;
   const t = await getTranslations({ locale, namespace: 'products' });
 
   const products = await prisma.product.findMany({
-    where: { published: true },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      images: {
-        orderBy: { sortOrder: 'asc' },
-      },
+    where: {
+      published: true,
+      ...(activeCategory ? { categoryFamily: activeCategory } : {}),
     },
+    orderBy: { createdAt: 'desc' },
+    include: { images: { orderBy: { sortOrder: 'asc' } } },
   });
 
   const isEn = locale === 'en';
@@ -58,9 +63,9 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
   const cards: ExplorerCard[] = products.map((p) => {
     const primaryImage =
       p.images.find((img) => img.isPrimary) ?? p.images[0] ?? null;
-    const categorySlug = categorizeProduct(p.name, p.nameEn, p.slug);
-    const categoryFamily = p.categoryFamily ?? null;
-    const familyLabel = categoryFamily ? t(`categories.${categoryFamily}`) : undefined;
+    const categoryFamily = p.categoryFamily && isFamilySlug(p.categoryFamily)
+      ? p.categoryFamily
+      : null;
     return {
       name: isAr
         ? (p.nameAr?.trim() || p.name || p.nameEn || '')
@@ -70,14 +75,11 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
         ? (p.excerptAr?.trim() || p.excerpt || p.excerptEn || '')
         : isEn ? (p.excerptEn?.trim() || p.excerpt) : p.excerpt,
       imageUrl: primaryImage?.url ?? p.image ?? undefined,
-      category: familyLabel,
-      categorySlug,
-      categoryFamily,
+      category: categoryFamily ? t(`categories.${categoryFamily}`) : undefined,
     };
   });
 
-  const FAMILY_TABS = ['pedal-bins', 'picnic-baskets'] as const;
-  const categories: ExplorerCategory[] = FAMILY_TABS.map((slug) => ({
+  const categories: ExplorerCategory[] = PRODUCT_FAMILIES.map((slug) => ({
     slug,
     label: t(`categories.${slug}`),
   }));
@@ -94,8 +96,12 @@ export default async function ProductsPage({ params }: ProductsPageProps) {
         <ProductsExplorer
           cards={cards}
           categories={categories}
-          allLabel={t('categories.all')}
-          emptyLabel={t('listing.empty')}
+          activeCategory={activeCategory}
+          labels={{
+            all: t('categories.all'),
+            category: t('listing.categoryLabel'),
+            empty: t(activeCategory ? 'listing.familyEmpty' : 'listing.empty'),
+          }}
         />
       </div>
     </div>

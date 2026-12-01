@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { seoConfig } from '@/config/seo-config';
 import { siteConfig } from '@/config/site-config';
@@ -11,7 +11,7 @@ import { Link } from '@/lib/i18n/navigation';
 import {
   categorizeProduct,
   getCategory,
-  isFamilySlug,
+  isLegacyRedirectFamily as isFamilySlug,
 } from '@/constants/product-categories';
 import { PageHero } from '@/components/ui/PageHero';
 
@@ -52,6 +52,9 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function ProductCategoryPage({ params }: CategoryPageProps) {
   const { locale, slug } = await params;
+  if (isFamilySlug(slug)) {
+    permanentRedirect(`/${locale}/products?category=${slug}`);
+  }
   const category = getCategory(slug);
   const family = isFamilySlug(slug) ? slug : null;
   if (!category && !family) notFound();

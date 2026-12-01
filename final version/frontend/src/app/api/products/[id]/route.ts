@@ -140,6 +140,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { revalidateProducts } from '@/lib/revalidate-products';
+import { PRODUCT_FAMILIES, isFamilySlug } from '@/constants/product-categories';
 
 // ── Validation schema (all fields optional for PATCH) ────────────────────────
 const PatchProductSchema = z.object({
@@ -160,7 +162,8 @@ const PatchProductSchema = z.object({
   descriptionEn: z.string().trim().optional().or(z.literal('')),
   descriptionAr: z.string().trim().optional().or(z.literal('')),
   image: z.string().trim().url('Image must be a valid URL').optional().or(z.literal('')),
-  categoryFamily: z.enum(['', 'pedal-bins', 'picnic-baskets']).optional(),
+  // '' = "no category chosen"; only accepted for legacy records that have none (checked in PATCH).
+  categoryFamily: z.union([z.literal(''), z.enum(PRODUCT_FAMILIES)]).optional(),
   published: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   specifications: z.record(z.string(), z.string()).nullable().optional(),
@@ -191,7 +194,10 @@ export async function PATCH(
   const { id } = await params;
 
   // Ensure product exists
-  const existing = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+  const existing = await prisma.product.findUnique({
+    where: { id },
+    select: { id: true, categoryFamily: true },
+  });
   if (!existing) {
     return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
   }
@@ -240,7 +246,18 @@ export async function PATCH(
   if (descriptionEn !== undefined) data.descriptionEn = descriptionEn || null;
   if (descriptionAr !== undefined) data.descriptionAr = descriptionAr || null;
   if (specifications !== undefined) data.specifications = specifications ?? null;
-  if (categoryFamily !== undefined) data.categoryFamily = categoryFamily || null;
+  // Same rule as the edit form: a product that already has a category must keep
+  // one; a legacy record without a category may be saved as-is (left untouched).
+  if (categoryFamily === '') {
+    if (existing.categoryFamily && isFamilySlug(existing.categoryFamily)) {
+      return NextResponse.json(
+        { success: false, errors: { categoryFamily: 'Please choose a product category' } },
+        { status: 400 },
+      );
+    }
+  } else if (categoryFamily !== undefined) {
+    data.categoryFamily = categoryFamily;
+  }
 
   try {
     // Delete requested images from database
@@ -254,6 +271,7 @@ export async function PATCH(
     }
 
     const product = await prisma.product.update({ where: { id }, data });
+    revalidateProducts();
     return NextResponse.json({ success: true, data: product });
   } catch (err: unknown) {
     if (
@@ -290,6 +308,7 @@ export async function DELETE(
   try {
     // ProductImage rows are deleted automatically via onDelete: Cascade
     await prisma.product.delete({ where: { id } });
+    revalidateProducts();
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('Failed to delete product:', err);

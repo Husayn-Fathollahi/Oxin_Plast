@@ -465,6 +465,7 @@ import {
 } from './SpecificationsEditor';
 import { ProductCategorySelect } from './ProductCategorySelect';
 import { isFamilySlug } from '@/constants/product-categories';
+import { uploadProductImages } from '@/features/products/api/upload-product-images';
 
 function isValidUrl(val: string): boolean {
   try {
@@ -531,6 +532,8 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);
   const [existingImages] = useState<ProductImageData[]>(initial.images);
   const [deletedImageIds, setDeletedImageIds] = useState<string[]>([]);
+  const initialPrimaryId = initial.images.find((img) => img.isPrimary)?.id ?? null;
+  const [primaryImageId, setPrimaryImageId] = useState<string | null>(initialPrimaryId);
   const [specRows, setSpecRows] = useState<SpecRow[]>(() => specsToRows(initial.specifications));
 
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -541,7 +544,10 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return;
-    setSelectedFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+    // Copy the FileList before resetting the input: the state updater runs later,
+    // and `value = ''` empties the live FileList (new images were silently dropped).
+    const newFiles = Array.from(e.target.files);
+    setSelectedFiles((prev) => [...prev, ...newFiles]);
     e.target.value = '';
   }
 
@@ -552,6 +558,15 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
   function removeExistingImage(imageId: string) {
     setDeletedImageIds((prev) => [...prev, imageId]);
   }
+
+  // Mirrors PATCH /api/products/[id]: chosen image, else the stored primary,
+  // else the first remaining image in sort order.
+  const keptImages = existingImages.filter((img) => !deletedImageIds.includes(img.id));
+  const effectivePrimaryId =
+    keptImages.find((img) => img.id === primaryImageId)?.id ??
+    keptImages.find((img) => img.isPrimary)?.id ??
+    keptImages[0]?.id ??
+    null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -575,20 +590,13 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
       let uploadedUrls: string[] = [];
       if (selectedFiles.length > 0) {
         setUploadStatus('uploading');
-        const formData = new FormData();
-        for (const file of selectedFiles) formData.append('images', file);
-
-        const uploadRes = await fetch('/api/upload/product-images', {
-          method: 'POST',
-          body: formData,
-        });
-        const uploadJson = await uploadRes.json();
-        if (!uploadRes.ok) {
-          setErrors({ server: uploadJson.error ?? 'Image upload failed.' });
+        try {
+          uploadedUrls = await uploadProductImages(selectedFiles);
+        } catch (uploadErr) {
+          setErrors({ server: uploadErr instanceof Error ? uploadErr.message : 'Image upload failed.' });
           setUploadStatus('idle');
           return;
         }
-        uploadedUrls = uploadJson.urls as string[];
       }
 
       // ── Step 2: PATCH product ───────────────────────────────────────────────
@@ -613,6 +621,9 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
           isFeatured,
           specifications: rowsToSpecs(specRows),
           deletedImageIds,
+          ...(effectivePrimaryId && effectivePrimaryId !== initialPrimaryId
+            ? { primaryImageId: effectivePrimaryId }
+            : {}),
         }),
       });
 
@@ -624,7 +635,7 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
 
       // ── Step 3: Save new ProductImage records ───────────────────────────────
       if (uploadedUrls.length > 0) {
-        const nextSortOrder = existingImages.filter(img => !deletedImageIds.includes(img.id)).length;
+        const nextSortOrder = keptImages.length;
         const imgRes = await fetch('/api/products/images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -635,9 +646,9 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
           }),
         });
         if (!imgRes.ok) {
-          const imgJson = await imgRes.json();
+          const imgJson = await imgRes.json().catch(() => null);
           console.error('Failed to save product images');
-          setErrors({ server: `Product saved but image upload failed: ${imgJson.error ?? 'unknown'}` });
+          setErrors({ server: `Product saved but image upload failed: ${imgJson?.error ?? `HTTP ${imgRes.status}`}` });
           return;
         }
       }
@@ -798,32 +809,57 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
       </div>
 
       {/* ── Existing images ── */}
-      {existingImages.filter((img) => !deletedImageIds.includes(img.id)).length > 0 && (
+      {keptImages.length > 0 && (
         <div>
-          <p className="block text-sm font-medium text-gray-700 mb-2">Current Images</p>
+          <p className="block text-sm font-medium text-gray-700 mb-1">
+            تصاویر فعلی / Current Images
+          </p>
+          <p className="mb-2 text-xs text-gray-400">
+            ترتیب نمایش در سایت همین ترتیب است؛ تصاویر جدید به انتهای آن اضافه می‌شوند. ·
+            Shown on the site in this order; new images are appended.
+          </p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {existingImages
-              .filter((img) => !deletedImageIds.includes(img.id))
-              .map((img) => (
-                <div key={img.id} className="relative aspect-square">
+            {keptImages.map((img, i) => {
+              const isPrimary = img.id === effectivePrimaryId;
+              return (
+                <div
+                  key={img.id}
+                  className={[
+                    'relative aspect-square overflow-hidden rounded-lg border-2',
+                    isPrimary ? 'border-teal-600' : 'border-gray-200',
+                  ].join(' ')}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt="" className="h-full w-full rounded-lg object-cover border border-gray-200" />
-                  {img.isPrimary && (
-                    <span className="absolute bottom-0 left-0 rounded-br rounded-tl-lg bg-black/50 px-1 py-0.5 text-[10px] text-white">
-                      Primary
+                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <span className="absolute left-0 top-0 rounded-br bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                    {i + 1}
+                  </span>
+                  {isPrimary ? (
+                    <span className="absolute inset-x-0 bottom-0 bg-teal-700/90 py-0.5 text-center text-[10px] font-semibold text-white">
+                      تصویر اصلی · Primary
                     </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPrimaryImageId(img.id)}
+                      disabled={submitting}
+                      className="absolute inset-x-0 bottom-0 bg-black/50 py-0.5 text-center text-[10px] text-white hover:bg-teal-700/90 disabled:opacity-50"
+                    >
+                      انتخاب به‌عنوان اصلی · Make primary
+                    </button>
                   )}
                   <button
                     type="button"
                     onClick={() => removeExistingImage(img.id)}
                     disabled={submitting}
-                    aria-label="Remove image"
-                    className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl rounded-tr-lg bg-red-500 text-white text-xs leading-none hover:bg-red-600 disabled:opacity-50"
+                    aria-label={`Remove image ${i + 1}`}
+                    className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl bg-red-500 text-white text-xs leading-none hover:bg-red-600 disabled:opacity-50"
                   >
                     ×
                   </button>
                 </div>
-              ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -875,6 +911,9 @@ export function EditProductForm({ id, locale, initial }: EditProductFormProps) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={URL.createObjectURL(file)} alt={file.name}
                   className="h-full w-full rounded-lg object-cover border border-gray-200" />
+                <span className="absolute left-0 top-0 rounded-br rounded-tl-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                  {keptImages.length + index + 1}
+                </span>
                 <button type="button" onClick={() => removeNewImage(index)} disabled={submitting}
                   aria-label={`Remove ${file.name}`}
                   className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl rounded-tr-lg bg-red-500 text-white text-xs leading-none hover:bg-red-600 disabled:opacity-50">

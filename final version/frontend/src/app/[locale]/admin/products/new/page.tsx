@@ -9,6 +9,7 @@ import {
 } from '@/features/products/components/SpecificationsEditor';
 import { ProductCategorySelect } from '@/features/products/components/ProductCategorySelect';
 import { isFamilySlug } from '@/constants/product-categories';
+import { uploadProductImages } from '@/features/products/api/upload-product-images';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function nameToSlug(name: string): string {
@@ -105,25 +106,13 @@ export default function NewProductPage({
       let uploadedUrls: string[] = [];
       if (selectedFiles.length > 0) {
         setUploadStatus('uploading');
-
-        const formData = new FormData();
-        for (const file of selectedFiles) {
-          formData.append('images', file);
-        }
-
-        const uploadRes = await fetch('/api/upload/product-images', {
-          method: 'POST',
-          body: formData,
-        });
-        const uploadJson = await uploadRes.json();
-
-        if (!uploadRes.ok) {
-          setErrors({ server: uploadJson.error ?? 'Image upload failed.' });
+        try {
+          uploadedUrls = await uploadProductImages(selectedFiles);
+        } catch (uploadErr) {
+          setErrors({ server: uploadErr instanceof Error ? uploadErr.message : 'Image upload failed.' });
           setUploadStatus('idle');
           return;
         }
-
-        uploadedUrls = uploadJson.urls as string[];
       }
 
       // ── Step 2: Create the product ─────────────────────────────────────────
@@ -171,12 +160,12 @@ export default function NewProductPage({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ productId, urls: uploadedUrls }),
         });
-        const imgJson = await imgRes.json();
+        const imgJson = await imgRes.json().catch(() => null);
 
         if (!imgRes.ok) {
           // Product was created; warn but still navigate
           console.error('Failed to save product images');
-          setErrors({ server: `Product saved but image records failed: ${imgJson.error ?? 'unknown error'}` });
+          setErrors({ server: `Product saved but image records failed: ${imgJson?.error ?? `HTTP ${imgRes.status}`}` });
           return;
         }
       }
@@ -489,6 +478,9 @@ export default function NewProductPage({
                     alt={file.name}
                     className="h-full w-full rounded-lg object-cover border border-gray-200"
                   />
+                  <span className="absolute left-0 top-0 rounded-br rounded-tl-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                    {index + 1}
+                  </span>
                   <button
                     type="button"
                     onClick={() => removeImage(index)}

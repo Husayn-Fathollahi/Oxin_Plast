@@ -144,7 +144,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-            <ProductGallery images={product.images} productName={displayName} />
+            <ProductGallery
+              images={product.images}
+              productName={displayName}
+              locale={locale}
+              fallbackImageUrl={product.image}
+            />
           </div>
 
           <div className="flex flex-col gap-6">

@@ -168,6 +168,7 @@ const PatchProductSchema = z.object({
   isFeatured: z.boolean().optional(),
   specifications: z.record(z.string(), z.string()).nullable().optional(),
   deletedImageIds: z.array(z.string()).optional(),
+  primaryImageId: z.string().min(1).optional(),
 });
 
 // ── GET /api/products/[id] ───────────────────────────────────────────────────
@@ -233,6 +234,7 @@ export async function PATCH(
     specifications,
     categoryFamily,
     deletedImageIds,
+    primaryImageId,
     ...rest
   } = parsed.data;
 
@@ -260,17 +262,44 @@ export async function PATCH(
   }
 
   try {
-    // Delete requested images from database
-    if (deletedImageIds && deletedImageIds.length > 0) {
-      await prisma.productImage.deleteMany({
-        where: {
-          id: { in: deletedImageIds },
-          productId: id,
-        },
-      });
-    }
+    const product = await prisma.$transaction(async (tx) => {
+      // Delete only the requested images of this product; others keep their sortOrder.
+      if (deletedImageIds && deletedImageIds.length > 0) {
+        await tx.productImage.deleteMany({
+          where: {
+            id: { in: deletedImageIds },
+            productId: id,
+          },
+        });
+      }
 
-    const product = await prisma.product.update({ where: { id }, data });
+      const updated = await tx.product.update({ where: { id }, data });
+
+      // Keep exactly one primary image when the gallery was touched: the requested
+      // one, else the existing primary, else the first image in sort order.
+      if ((deletedImageIds && deletedImageIds.length > 0) || primaryImageId) {
+        const remaining = await tx.productImage.findMany({
+          where: { productId: id },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+          select: { id: true, isPrimary: true },
+        });
+        const target =
+          remaining.find((img) => img.id === primaryImageId) ??
+          remaining.find((img) => img.isPrimary) ??
+          remaining[0];
+        const alreadyOk =
+          !target || (target.isPrimary && remaining.filter((img) => img.isPrimary).length === 1);
+        if (target && !alreadyOk) {
+          await tx.productImage.updateMany({
+            where: { productId: id, id: { not: target.id }, isPrimary: true },
+            data: { isPrimary: false },
+          });
+          await tx.productImage.update({ where: { id: target.id }, data: { isPrimary: true } });
+        }
+      }
+
+      return updated;
+    });
     revalidateProducts();
     return NextResponse.json({ success: true, data: product });
   } catch (err: unknown) {

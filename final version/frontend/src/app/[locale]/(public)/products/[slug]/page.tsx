@@ -11,6 +11,7 @@ import { ProductGallery } from '@/features/products/components/ProductGallery';
 import { ProductCard } from '@/components/products/product-card';
 import { StructuredData } from '@/features/seo/components/structured-data';
 import { ProductStickyBar } from '@/components/products/ProductStickyBar';
+import { SALES_WHATSAPP_URL } from '@/constants/sales-contact';
 
 interface ProductDetailPageProps {
   params: Promise<{ slug: string; locale: string }>;
@@ -166,21 +167,13 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 {t('detail.requestQuote')}
               </Link>
               <a
-                href={`tel:${siteConfig.contact.phone}`}
+                href={SALES_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-[#0F172A] transition-colors hover:border-teal-500/50"
               >
-                {t('detail.contactSales')}
+                {t('detail.whatsapp')}
               </a>
-              {siteConfig.social.whatsapp && (
-                <a
-                  href={siteConfig.social.whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-[#0F172A] transition-colors hover:border-teal-500/50"
-                >
-                  {t('detail.whatsapp')}
-                </a>
-              )}
             </div>
 
             {/* ── Description ── */}
